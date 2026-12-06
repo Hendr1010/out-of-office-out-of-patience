@@ -100,6 +100,9 @@ function verifyReadBack(path: string): void {
   if (!bytes.equals(Buffer.from(LINE, "utf8"))) {
     throw new Error("read-back mismatch: entry.txt bytes differ from LINE");
   }
+  if (text !== LINE) {
+    throw new Error("read-back mismatch: entry.txt text differs from LINE");
+  }
   if (text.length < GATE_MIN || text.length > GATE_MAX) {
     throw new Error(`read-back gate fail: file is ${text.length} characters`);
   }
@@ -108,6 +111,19 @@ function verifyReadBack(path: string): void {
   }
   if (Buffer.byteLength(text, "utf8") !== text.length) {
     throw new Error("read-back gate fail: file is not plain ASCII");
+  }
+  // Re-check the joke structure on the file itself, not just on the
+  // in-memory string: three sentences, the corporate greeting up front,
+  // and the clipped punch at the end. If the file lost a part, it is not
+  // the entry we validated.
+  if ((text.match(/\./g) || []).length !== 3) {
+    throw new Error("read-back gate fail: file is not exactly three sentences");
+  }
+  if (!text.startsWith("Thank you for your email. ") || !text.endsWith("This was it.")) {
+    throw new Error("read-back gate fail: file lost the greeting or the punch");
+  }
+  if (!text.includes("rate-limited to one reply per century. ")) {
+    throw new Error("read-back gate fail: file lost the rate-limit line");
   }
 }
 verifyReadBack(outPath);
