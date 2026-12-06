@@ -114,6 +114,15 @@ writeFileSync(outPath, LINE, "utf8");
 function verifyReadBack(path: string): void {
   const bytes = readFileSync(path);
   const text = bytes.toString("utf8");
+  // A UTF-8 BOM or a stray carriage return would pass a naive string
+  // comparison in some readers yet change the byte count and the artifact,
+  // so reject both explicitly instead of relying on the size check below.
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    throw new Error("read-back fail: file starts with a UTF-8 BOM");
+  }
+  if (text.includes("\r")) {
+    throw new Error("read-back fail: file contains a carriage return");
+  }
   if (bytes.length !== Buffer.byteLength(LINE, "utf8")) {
     throw new Error(`read-back size fail: file is ${bytes.length} bytes, LINE is ${Buffer.byteLength(LINE, "utf8")}`);
   }
